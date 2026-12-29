@@ -1,0 +1,54 @@
+services:
+  # n8n: 자동화 직원 (1·2교시)
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.50.20   # 반 전체가 같은 버전을 쓰도록 고정
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Asia/Seoul   # 스케줄·$now 기준 시간대
+      - TZ=Asia/Seoul                 # 컨테이너 시스템 시간대
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+    volumes:
+      - n8n_data:/home/node/.n8n      # 워크플로·계정·자격증명·Data tables가 모두 여기에 저장됨
+
+  # 소개 페이지 (7장 확장 실습)
+  landing:
+    image: nginx:alpine
+    container_name: landing
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro   # site 폴더의 HTML을 그대로 보여 줌
+
+  # 가짜 메일 서버 (8장 확장 실습)
+  mailpit:
+    image: axllent/mailpit
+    container_name: mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025"   # 받은편지함 화면
+
+  # 통합 테스트 (10장): docker compose run --rm e2e 로 실행할 때만 뜹니다
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble   # tests/package.json 의 Playwright 버전과 같아야 함
+    profiles: ["test"]
+    working_dir: /tests
+    volumes:
+      - ./tests:/tests
+    environment:
+      - N8N_URL=http://n8n:5678
+      - LANDING_URL=http://landing
+      - MAILPIT_URL=http://mailpit:8025
+      - N8N_API_KEY=${N8N_API_KEY:-}
+      - CHECK_MAIL=${CHECK_MAIL:-true}
+    command: sh -c "npm install --no-audit --no-fund && npx playwright test"
+    depends_on:
+      - n8n
+      - landing
+      - mailpit
+
+volumes:
+  n8n_data:

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>새 앱 출시 알림</title>
+<h1>새 앱 출시 알림</h1>
+<p>출시되면 가장 먼저 알려 드립니다.</p>
+<a id="go" href="#">출시 알림 신청하기</a>
+<script>
+  // 페이지 주소의 ?source=youtube / ?source=qr 를 n8n 폼 주소에 그대로 넘깁니다.
+  const source = new URLSearchParams(location.search).get('source') || 'youtube';
+  document.getElementById('go').href =
+    `http://localhost:5678/form/launch-signup?source=${source}`;
+</script>

@@ -1,0 +1,134 @@
+{
+  "name": "[완성본] 2교시 실습 데이터 넣기",
+  "nodes": [
+    {
+      "id": "t0",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "s1",
+      "name": "신청 예시 만들기",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        -80
+      ],
+      "parameters": {
+        "jsCode": "// 오늘(서울 기준) 날짜로 실습용 가상 신청을 만듭니다. 미나는 1교시에 이미 넣었으므로 빠져 있습니다.\nconst today = $now.setZone('Asia/Seoul').startOf('day');\nconst at = (h, m) => today.plus({ hours: h, minutes: m }).toISO();\n\nconst rows = [\n  { received_at: at(10, 5),  email_key: 'jun@example.invalid',   source: 'youtube' },\n  { received_at: at(11, 20), email_key: 'sora@example.invalid',  source: 'youtube' },\n  { received_at: at(13, 0),  email_key: 'hana@example.invalid',  source: 'youtube' },\n  { received_at: at(15, 45), email_key: 'dami@example.invalid',  source: 'youtube' },\n  { received_at: at(18, 30), email_key: 'yuri@example.invalid',  source: 'youtube' },\n  { received_at: at(12, 10), email_key: 'kai@example.invalid',   source: 'qr' },\n  { received_at: at(16, 40), email_key: 'nara@example.invalid',  source: 'qr' },\n  // 경계 테스트: 어제 23:59:59, 내일 00:00:00 → 오늘 리포트에서 빠져야 정상입니다.\n  { received_at: today.minus({ seconds: 1 }).toISO(), email_key: 'late@example.invalid',  source: 'youtube' },\n  { received_at: today.plus({ days: 1 }).toISO(),     email_key: 'early@example.invalid', source: 'qr' },\n];\n\nreturn rows.map(r => ({ json: r }));\n"
+      }
+    },
+    {
+      "id": "s2",
+      "name": "신청 넣기",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        -80
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "signups"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "s3",
+      "name": "방문 수 만들기",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        80
+      ],
+      "parameters": {
+        "jsCode": "// 오늘(서울 기준) 채널별 방문 수. 실제 Google Analytics 대신 쓰는 가상 값입니다.\nconst date_kst = $now.setZone('Asia/Seoul').toISODate();\n\nreturn [\n  { json: { date_kst, source: 'youtube', visits: 100 } },\n  { json: { date_kst, source: 'qr',      visits: 10 } },\n];\n"
+      }
+    },
+    {
+      "id": "s4",
+      "name": "방문 넣기",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        80
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "visits"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "신청 예시 만들기": {
+      "main": [
+        [
+          {
+            "node": "신청 넣기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "방문 수 만들기": {
+      "main": [
+        [
+          {
+            "node": "방문 넣기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "신청 예시 만들기",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "방문 수 만들기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Seoul"
+  }
+}
